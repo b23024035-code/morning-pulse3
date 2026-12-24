@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SleepBeat - 心拍数の参考測定</title>
+<style>
+     :root {
+       --bg-main: #0b0f19;
+       --bg-card: #131926;
+       --bg-inner: #0d121d;
+       --text-main: #f1f5f9;
+       --text-muted: #94a3b8;
+       --accent-pink: #f43f5e;
+       --accent-orange: #fb923c;
+       --accent-green: #10b981;
+       --border-color: #1e293b;
+     }
+
+
+
+    * {
+       box-sizing: border-box;
+       margin: 0;
+       padding: 0;
+     }
+
+
+
+    body {
+       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+       background-color: var(--bg-main);
+       color: var(--text-main);
+       display: flex;
+       justify-content: center;
+       min-height: 100vh;
+       padding: 16px;
+     }
+
+
+
+    .app-container {
+       width: 100%;
+       max-width: 440px;
+       display: flex;
+       flex-direction: column;
+       gap: 16px;
+     }
+
+
+
+    /* ヘッダー */
+     header {
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+       padding: 8px 4px;
+     }
+     .logo-area h1 {
+       font-size: 20px;
+       font-weight: 800;
+       background: linear-gradient(90deg, var(--accent-pink), var(--accent-orange));
+       -webkit-background-clip: text;
+       -webkit-text-fill-color: transparent;
+     }
+     .logo-area p {
+       font-size: 11px;
+       color: var(--text-muted);
+     }
+     .btn-outline {
+       background: var(--bg-card);
+       color: var(--text-main);
+       border: 1px solid var(--border-color);
+       padding: 6px 12px;
+       border-radius: 999px;
+       font-size: 12px;
+       cursor: pointer;
+     }
+
+
+
+    /* カード共通 */
+     .card {
+       background: var(--bg-card);
+       border: 1px solid var(--border-color);
+       border-radius: 20px;
+       padding: 20px;
+       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+     }
+
+
+
+    .hidden {
+       display: none !important;
+     }
+
+
+
+    /* ホーム画面 */
+     .badge {
+       display: inline-block;
+       background: rgba(244, 63, 94, 0.15);
+       color: var(--accent-pink);
+       font-size: 11px;
+       font-weight: bold;
+       padding: 4px 10px;
+       border-radius: 999px;
+       margin-bottom: 10px;
+     }
+     .hero-title {
+       font-size: 20px;
+       line-height: 1.4;
+       margin-bottom: 8px;
+     }
+     .hero-desc {
+       font-size: 13px;
+       color: var(--text-muted);
+       line-height: 1.6;
+       margin-bottom: 20px;
+     }
+
+
+
+    /* ベースライン設定ボックス */
+     .baseline-box {
+       background: var(--bg-inner);
+       border: 1px solid var(--border-color);
+       border-radius: 14px;
+       padding: 14px;
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+       margin-bottom: 20px;
+     }
+     .baseline-label {
+       font-size: 13px;
+       font-weight: bold;
+     }
+     .baseline-sub {
+       font-size: 11px;
+       color: var(--text-muted);
+     }
+     .stepper {
+       display: flex;
+       align-items: center;
+       gap: 10px;
+     }
+     .stepper button {
+       width: 32px;
+       height: 32px;
+       border-radius: 50%;
+       border: 1px solid var(--border-color);
+       background: var(--bg-card);
+       color: var(--text-main);
+       font-size: 18px;
+       cursor: pointer;
+     }
+     .stepper span {
+       font-size: 18px;
+       font-weight: bold;
+       min-width: 65px;
+       text-align: center;
+     }
+
+
+
+    /* 手順リスト */
+     .steps {
+       display: flex;
+       flex-direction: column;
+       gap: 12px;
+       margin-bottom: 24px;
+     }
+     .step-item {
+       display: flex;
+       gap: 12px;
+       align-items: flex-start;
+     }
+     .step-num {
+       width: 24px;
+       height: 24px;
+       border-radius: 50%;
+       background: rgba(244, 63, 94, 0.2);
+       color: var(--accent-pink);
+       font-size: 12px;
+       font-weight: bold;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       flex-shrink: 0;
+       margin-top: 2px;
+     }
+     .step-text h4 {
+       font-size: 13px;
+       margin-bottom: 2px;
+     }
+     .step-text p {
+       font-size: 12px;
+       color: var(--text-muted);
+       line-height: 1.4;
+     }
+
+
+
+    /* メインボタン */
+     .btn-primary {
+       width: 100%;
+       padding: 15px;
+       border: none;
+       border-radius: 999px;
+       background: linear-gradient(90deg, var(--accent-pink), var(--accent-orange));
+       color: white;
+       font-size: 15px;
+       font-weight: bold;
+       cursor: pointer;
+       box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4);
+       transition: transform 0.1s;
+     }
+     .btn-primary:active {
+       transform: scale(0.98);
+     }
+
+
+
+    /* 計測画面 */
+     .measure-header {
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+       margin-bottom: 24px;
+     }
+     .status-pill {
+       display: flex;
+       align-items: center;
+       gap: 8px;
+       background: var(--bg-inner);
+       padding: 6px 14px;
+       border-radius: 999px;
+       font-size: 12px;
+       font-weight: bold;
+     }
+     .dot-green {
+       width: 8px;
+       height: 8px;
+       border-radius: 50%;
+       background: var(--accent-green);
+       animation: pulse 1s infinite;
+     }
+     @keyframes pulse {
+       0%, 100% { opacity: 1; }
+       50% { opacity: 0.3; }
+     }
+
+
+
+    /* ハート付きカメラ円 */
+     .camera-ring {
+       width: 160px;
+       height: 160px;
+       border-radius: 50%;
+       margin: 0 auto 24px;
+       padding: 5px;
+       background: linear-gradient(135deg, var(--accent-pink), var(--accent-orange));
+       position: relative;
+       box-shadow: 0 0 30px rgba(244, 63, 94, 0.25);
+     }
+     .camera-inner {
+       width: 100%;
+       height: 100%;
+       border-radius: 50%;
+       overflow: hidden;
+       position: relative;
+       background: #2a0e14;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+     }
+     video#video {
+       position: absolute;
+       width: 100%;
+       height: 100%;
+       object-fit: cover;
+       opacity: 0.7;
+     }
+     .heart-icon {
+       position: relative;
+       z-index: 2;
+       font-size: 48px;
+       color: rgba(244, 63, 94, 0.65);
+       transition: transform 0.1s ease-out;
+     }
+
+
+
+    /* 波形ボックス */
+     .wave-box {
+       background: var(--bg-inner);
+       border: 1px solid var(--border-color);
+       border-radius: 14px;
+       padding: 12px;
+       margin-bottom: 20px;
+     }
+     .wave-header {
+       display: flex;
+       justify-content: space-between;
+       font-size: 11px;
+       margin-bottom: 8px;
+     }
+     .signal-ok {
+       color: var(--accent-green);
+       font-weight: bold;
+     }
+     .signal-wait {
+       color: var(--accent-orange);
+       font-weight: bold;
+     }
+     canvas#waveCanvas {
+       width: 100%;
+       height: 75px;
+       display: block;
+       background: #070a11;
+       border-radius: 8px;
+     }
+
+
+
+    /* カウントダウン・プログレスバー */
+     .timer-row {
+       display: flex;
+       justify-content: space-between;
+       align-items: baseline;
+       margin-bottom: 8px;
+     }
+     .timer-row span:first-child {
+       font-size: 13px;
+       color: var(--text-muted);
+     }
+     .timer-num {
+       font-size: 24px;
+       font-weight: 800;
+       color: var(--accent-pink);
+     }
+     .progress-track {
+       width: 100%;
+       height: 8px;
+       background: var(--bg-inner);
+       border-radius: 999px;
+       overflow: hidden;
+       margin-bottom: 16px;
+     }
+     .progress-fill {
+       height: 100%;
+       width: 0%;
+       background: linear-gradient(90deg, var(--accent-pink), var(--accent-orange));
+       transition: width 0.2s linear;
+     }
+     .guide-banner {
+       background: var(--bg-inner);
+       text-align: center;
+       padding: 10px;
+       border-radius: 10px;
+       font-size: 12px;
+       color: var(--text-main);
+     }
+
+
+
+    /* 診断結果画面 */
+     .result-header {
+       text-align: center;
+       margin-bottom: 18px;
+     }
+     .result-stars {
+       color: #fbbf24;
+       font-size: 18px;
+       letter-spacing: 2px;
+       margin: 6px 0;
+     }
+     .rank-badge {
+       display: inline-block;
+       background: rgba(16, 185, 129, 0.15);
+       color: var(--accent-green);
+       font-size: 12px;
+       font-weight: bold;
+       padding: 4px 12px;
+       border-radius: 999px;
+     }
+     .rank-s { background: rgba(16,185,129,.18); color: #34d399; }
+     .rank-a { background: rgba(59,130,246,.18); color: #60a5fa; }
+     .rank-b { background: rgba(245,158,11,.18); color: #fbbf24; }
+     .rank-c { background: rgba(244,63,94,.18); color: #fb7185; }
+     .rank-wait { background: rgba(148,163,184,.16); color: #cbd5e1; }
+     .metrics-grid {
+       display: grid;
+       grid-template-columns: 1fr 1fr;
+       gap: 10px;
+       margin-bottom: 14px;
+     }
+     .metric-card {
+       background: var(--bg-inner);
+       border: 1px solid var(--border-color);
+       border-radius: 12px;
+       padding: 12px;
+       text-align: center;
+     }
+     .metric-card .label {
+       font-size: 11px;
+       color: var(--text-muted);
+       margin-bottom: 4px;
+     }
+     .metric-card .val {
+       font-size: 22px;
+       font-weight: 800;
+     }
+     .autonomic-box {
+       background: var(--bg-inner);
+       border: 1px solid var(--border-color);
+       border-radius: 12px;
+       padding: 12px;
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+       font-size: 12px;
+       margin-bottom: 16px;
+     }
+     .advice-section {
+       margin-bottom: 16px;
+     }
+     .advice-section h3 {
+       font-size: 13px;
+       color: var(--accent-orange);
+       margin-bottom: 6px;
+     }
+     .advice-section p {
+       font-size: 13px;
+       color: var(--text-muted);
+       line-height: 1.6;
+     }
+     .btn-group {
+       display: flex;
+       flex-direction: column;
+       gap: 10px;
+     }
+     .btn-secondary {
+       width: 100%;
+       padding: 13px;
+       border-radius: 999px;
+       border: 1px solid var(--border-color);
+       background: var(--bg-inner);
+       color: var(--text-main);
+       font-size: 14px;
+       font-weight: bold;
+       cursor: pointer;
+     }
+
+
+
+    /* 履歴画面 */
+     .history-list {
+       display: flex;
+       flex-direction: column;
+       gap: 10px;
+       margin: 16px 0;
+       max-height: 360px;
+       overflow-y: auto;
+     }
+     .history-item {
+       background: var(--bg-inner);
+       border: 1px solid var(--border-color);
+       border-radius: 12px;
+       padding: 12px;
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
+     }
+     .history-date {
+       font-size: 11px;
+       color: var(--text-muted);
+     }
+     .history-title {
+       font-size: 14px;
+       font-weight: bold;
+       margin-top: 2px;
+     }
+     .history-bpm {
+       font-size: 18px;
+       font-weight: 800;
+       color: var(--accent-pink);
+       text-align: right;
+     }
+
+
+
+    footer {
+       text-align: center;
+       font-size: 11px;
+       color: var(--text-muted);
+       padding: 10px 0;
+     }
+</style>
+</head>
+<body>
+
+
+
+<div class="app-container">
+<!-- ヘッダー -->
+<header>
+<div class="logo-area">
+<h1>SleepBeat</h1>
+<p>寝起き心拍でチェックする睡眠の質</p>
+</div>
+<button id="openHistoryBtn" class="btn-outline">測定履歴</button>
+</header>
+
+
+
+  <!-- ① ホーム画面 -->
+<main id="homeView" class="card">
+<span class="badge">起床時心拍数のコンディション目安</span>
+<h2 class="hero-title">指先カメラで心拍数を測定</h2>
+<p class="hero-desc">指先カメラで脈拍に伴う色の微小な変化を取得し、心拍数を推定します。測定値は参考値であり、睡眠の質や病気を診断するものではありません。</p>
+
+
+
+    <div class="baseline-box">
+<div>
+<div class="baseline-label">あなたの平常心拍数 (ベースライン)</div>
+<div class="baseline-sub" id="baselineSub">最初の7日間の記録から自動計算</div>
+</div>
+<div class="stepper">
+<span><strong id="baselineDisplay">—</strong> BPM</span>
+</div>
+</div>
+
+
+
+    <div class="steps">
+<div class="step-item">
+<div class="step-num">1</div>
+<div class="step-text">
+<h4>カメラに指を当てる</h4>
+<p>スマホやPCのカメラレンズを指の腹で隙間なく優しく覆います。</p>
+</div>
+</div>
+<div class="step-item">
+<div class="step-num">2</div>
+<div class="step-text">
+<h4>約30秒間動かさない</h4>
+<p>指先の色の変化から脈拍信号を取得します。動かさず、強く押し付けないでください。</p>
+</div>
+</div>
+<div class="step-item">
+<div class="step-num">3</div>
+<div class="step-text">
+<h4>睡眠の質を確認</h4>
+<p>取得した信号から心拍数を推定します。心拍数だけで睡眠の質や自律神経の状態は判定しません。</p>
+</div>
+</div>
+</div>
+
+
+
+    <button id="startMeasureBtn" class="btn-primary">心拍数を測定する (約30秒)</button>
+</main>
+
+
+
+  <!-- ② 計測画面 -->
+<section id="measureView" class="card hidden">
+<div class="measure-header">
+<div class="status-pill">
+<span class="dot-green"></span>
+<span id="cameraStatusText">カメラを起動中...</span>
+</div>
+<button id="cancelMeasureBtn" class="btn-outline">✕ キャンセル</button>
+</div>
+
+
+
+    <div class="camera-ring">
+<div class="camera-inner">
+<video id="video" playsinline autoplay muted></video>
+<div id="heartIcon" class="heart-icon">♥</div>
+</div>
+</div>
+
+
+
+    <div class="wave-box">
+<div class="wave-header">
+<span>脈拍信号 (リアルタイム表示)</span>
+<span id="signalQuality" class="signal-wait">信号: 確認中</span>
+</div>
+<canvas id="waveCanvas" width="380" height="75"></canvas>
+</div>
+
+
+
+    <div class="timer-row">
+<span>計測完了まで</span>
+<span class="timer-num"><span id="countdownNum">30</span>秒</span>
+</div>
+<div class="progress-track">
+<div id="progressFill" class="progress-fill"></div>
+</div>
+
+
+
+    <div class="guide-banner">レンズ全体を指の腹で覆い、強く押し付けずに固定してください。</div>
+</section>
+
+
+
+  <!-- ③ 診断結果画面 -->
+<section id="resultView" class="card hidden">
+<div class="result-header">
+<div style="font-size: 12px; color: var(--text-muted);">起床時心拍数から見たコンディション目安</div>
+<h2 id="resultTitle" style="font-size: 22px; margin-top: 4px;">コンディション目安</h2>
+<div id="resultDate" style="font-size: 11px; color: var(--text-muted); margin-top: 2px;"></div>
+<div id="resultStars" class="result-stars">—</div>
+<div id="resultRankBadge" class="rank-badge rank-wait">基準データを収集中</div>
+</div>
+
+
+
+    <div class="metrics-grid">
+<div class="metric-card">
+<div class="label">測定した心拍数</div>
+<div class="val" style="color: var(--accent-pink);"><span id="resBpm">—</span> <small style="font-size:12px;">BPM</small></div>
+</div>
+<div class="metric-card">
+<div class="label">過去7日間の平均</div>
+<div class="val"><span id="resBase">—</span> <small style="font-size:12px;">BPM</small></div>
+</div>
+</div>
+
+
+
+    <div class="autonomic-box">
+<span style="color: var(--text-muted);">比較結果</span>
+<strong id="resAutonomic" style="color: var(--accent-green);">基準データを収集中</strong>
+</div>
+
+
+
+    <div class="advice-section">
+<h3>今回の結果</h3>
+<p id="resInterpretation"></p>
+</div>
+
+
+
+    <div class="advice-section">
+<h3>SleepBeatからのアドバイス</h3>
+<p id="resAdvice"></p>
+</div>
+
+
+
+    <div class="btn-group">
+<button id="saveRecordBtn" class="btn-primary">今朝の記録を保存する</button>
+<button id="retryBtn" class="btn-secondary">再度測定する</button>
+</div>
+</section>
+
+
+
+  <!-- ④ 過去の睡眠判定ログ画面 -->
+<section id="historyView" class="card hidden">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<div>
+<h3 style="font-size: 16px;">過去の睡眠判定ログ</h3>
+<p style="font-size: 11px; color: var(--text-muted);">保存された心拍測定履歴</p>
+</div>
+<button id="clearHistoryBtn" class="btn-outline" style="color: var(--accent-pink);">全削除</button>
+</div>
+
+
+
+    <div id="historyList" class="history-list"></div>
+
+
+
+    <button id="backHomeBtn" class="btn-secondary">ホームに戻る</button>
+</section>
+
+
+
+  <footer>SleepBeat • 起床時心拍数の記録とコンディション目安</footer>
+</div>
+
+
+
+<!-- ピクセル解析用の非表示キャンバス -->
+<canvas id="procCanvas" width="32" height="32" style="display:none;"></canvas>
+
+
+
+<script>
+(() => {
+  "use strict";
+
+  const CONFIG = {
+    durationSeconds: 30,
+    minSamples: 300,
+    minBpm: 40,
+    maxBpm: 180,
+    minFingerCoverage: 0.75,
+    minSignalSeconds: 20
+  };
+
+  let baselineBpm = null;
+  let currentStream = null;
+  let isMeasuring = false;
+  let animationId = null;
+  let timerInterval = null;
+  let samples = [];
+  let waveBuffer = [];
+  let fingerFrames = 0;
+  let totalFrames = 0;
+  let latestResult = null;
+
+  const views = {
+    home: document.getElementById("homeView"),
+    measure: document.getElementById("measureView"),
+    result: document.getElementById("resultView"),
+    history: document.getElementById("historyView")
+  };
+  const baselineDisplay = document.getElementById("baselineDisplay");
+  const video = document.getElementById("video");
+  const procCanvas = document.getElementById("procCanvas");
+  const procCtx = procCanvas.getContext("2d", { willReadFrequently: true });
+  const waveCanvas = document.getElementById("waveCanvas");
+  const waveCtx = waveCanvas.getContext("2d");
+  const heartIcon = document.getElementById("heartIcon");
+  const signalQuality = document.getElementById("signalQuality");
+
+  baselineDisplay.textContent = "—";
+
+  function showView(name) {
+    Object.values(views).forEach(view => view.classList.add("hidden"));
+    views[name].classList.remove("hidden");
+  }
+
+  function showMeasurementError(message) {
+    alert(message);
+    showView("home");
+  }
+
+  // 保存済みの記録から、日ごとの最新測定値を取り出す。
+  // 同じ日に複数回測定しても、基準づくりでは1日分として数える。
+  function getDailyMeasurements() {
+    let logs = [];
+    try { logs = JSON.parse(localStorage.getItem("mp_logs") || "[]"); } catch (_) {}
+    const byDay = new Map();
+    logs.forEach(item => {
+      if (!item || !Number.isFinite(Number(item.bpm)) || !item.timestamp) return;
+      const date = new Date(item.timestamp);
+      if (Number.isNaN(date.getTime())) return;
+      const dayKey = `${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`;
+      if (!byDay.has(dayKey)) byDay.set(dayKey, item); // logsは新しい順
+    });
+    return [...byDay.values()].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  }
+
+  function getPersonalBaseline() {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const days = getDailyMeasurements().filter(item => new Date(item.timestamp) < todayStart);
+    if (days.length < 7) return { baseline: null, count: days.length };
+    const lastSeven = days.slice(-7);
+    const average = lastSeven.reduce((sum, item) => sum + Number(item.bpm), 0) / 7;
+    return { baseline: Math.round(average * 10) / 10, count: days.length };
+  }
+
+  function updateBaselineDisplay() {
+    const info = getPersonalBaseline();
+    baselineBpm = info.baseline;
+    baselineDisplay.textContent = baselineBpm === null ? "—" : baselineBpm.toFixed(1);
+    document.getElementById("baselineSub").textContent = baselineBpm === null
+      ? `基準データ収集中：${info.count}/7日分`
+      : "直近7日間の起床時心拍数の平均";
+  }
+  updateBaselineDisplay();
+
+  async function initCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("このブラウザではカメラを利用できません。HTTPS接続で開いてください。");
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 30, min: 15 }
+      }
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    const track = stream.getVideoTracks()[0];
+    try {
+      const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+      if (capabilities.torch) {
+        await track.applyConstraints({ advanced: [{ torch: true }] });
+      }
+    } catch (_) {
+      // ライト非対応端末では通常のカメラ映像で測定する。
+    }
+    return stream;
+  }
+
+  function stopCamera() {
+    isMeasuring = false;
+    if (animationId) cancelAnimationFrame(animationId);
+    if (timerInterval) clearInterval(timerInterval);
+    animationId = null;
+    timerInterval = null;
+
+    if (currentStream) {
+      currentStream.getTracks().forEach(track => track.stop());
+      currentStream = null;
+    }
+    video.srcObject = null;
+  }
+
+  function setSignalStatus(message, good = false) {
+    signalQuality.textContent = message;
+    signalQuality.className = good ? "signal-ok" : "signal-wait";
+  }
+
+  function processFrame() {
+    if (!isMeasuring) return;
+
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+        video.videoWidth > 0 && video.videoHeight > 0) {
+      procCtx.drawImage(video, 0, 0, procCanvas.width, procCanvas.height);
+      const data = procCtx.getImageData(0, 0, procCanvas.width, procCanvas.height).data;
+
+      // 中央部分の画素を使い、画面端や背景の影響を抑える。
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      const w = procCanvas.width, h = procCanvas.height;
+      for (let y = Math.floor(h * 0.2); y < Math.ceil(h * 0.8); y++) {
+        for (let x = Math.floor(w * 0.2); x < Math.ceil(w * 0.8); x++) {
+          const i = (y * w + x) * 4;
+          rSum += data[i];
+          gSum += data[i + 1];
+          bSum += data[i + 2];
+          count++;
+        }
+      }
+
+      const r = rSum / count;
+      const g = gSum / count;
+      const b = bSum / count;
+      const redRatio = r / (r + g + b + 1);
+      const fingerDetected = r > 35 && redRatio > 0.36 && r > g * 1.05;
+
+      totalFrames++;
+      if (fingerDetected) {
+        fingerFrames++;
+        // 絶対的な明るさより色成分の比率を使い、照明変化の影響を軽減。
+        const value = redRatio * 1000;
+        const time = performance.now();
+        samples.push({ time, value });
+        waveBuffer.push(value);
+        if (waveBuffer.length > 120) waveBuffer.shift();
+        setSignalStatus("信号: 取得中", true);
+        drawWave();
+      } else {
+        setSignalStatus("信号: 不安定（指でレンズを覆ってください）", false);
+      }
+    }
+    animationId = requestAnimationFrame(processFrame);
+  }
+
+  function drawWave() {
+    waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+    if (waveBuffer.length < 3) return;
+
+    const min = Math.min(...waveBuffer);
+    const max = Math.max(...waveBuffer);
+    const range = max - min || 1;
+    const latestNorm = (waveBuffer[waveBuffer.length - 1] - min) / range;
+    heartIcon.style.transform = `scale(${1 + latestNorm * 0.12})`;
+
+    waveCtx.beginPath();
+    waveCtx.strokeStyle = "#f43f5e";
+    waveCtx.lineWidth = 2;
+    waveBuffer.forEach((value, i) => {
+      const x = (i / Math.max(1, waveBuffer.length - 1)) * waveCanvas.width;
+      const y = waveCanvas.height - (((value - min) / range) * (waveCanvas.height - 14) + 7);
+      if (i === 0) waveCtx.moveTo(x, y);
+      else waveCtx.lineTo(x, y);
+    });
+    waveCtx.stroke();
+  }
+
+  function detrendSignal(data) {
+    const values = data.map(item => item.value);
+    return values.map((value, i) => {
+      let sum = 0, count = 0;
+      for (let j = 0; j < values.length; j++) {
+        if (Math.abs(data[j].time - data[i].time) <= 800) {
+          sum += values[j];
+          count++;
+        }
+      }
+      return value - sum / Math.max(1, count);
+    }).map((value, i, arr) => {
+      const from = Math.max(0, i - 2);
+      const to = Math.min(arr.length - 1, i + 2);
+      let sum = 0;
+      for (let j = from; j <= to; j++) sum += arr[j];
+      return sum / (to - from + 1);
+    });
+  }
+
+  function findPeaks(signal, times, polarity) {
+    const values = signal.map(v => v * polarity);
+    const sorted = [...values].sort((a, b) => a - b);
+    const amplitude = sorted[Math.floor(sorted.length * 0.9)] -
+                      sorted[Math.floor(sorted.length * 0.1)];
+    const minProminence = Math.max(0.0008, amplitude * 0.12);
+    const peaks = [];
+    let lastPeakTime = -Infinity;
+
+    for (let i = 2; i < values.length - 2; i++) {
+      if (!(values[i] > values[i - 1] && values[i] >= values[i + 1])) continue;
+      if (times[i] - lastPeakTime < 333) continue;
+
+      const localFloor = Math.min(values[i - 2], values[i - 1],
+                                  values[i + 1], values[i + 2]);
+      if (values[i] - localFloor < minProminence) continue;
+
+      peaks.push(i);
+      lastPeakTime = times[i];
+    }
+    return peaks;
+  }
+
+  function evaluatePeakSequence(peakIndices, times) {
+    if (peakIndices.length < 8) return null;
+    const intervals = [];
+    for (let i = 1; i < peakIndices.length; i++) {
+      const interval = times[peakIndices[i]] - times[peakIndices[i - 1]];
+      if (interval >= 333 && interval <= 1500) intervals.push(interval);
+    }
+    if (intervals.length < 7) return null;
+
+    const sorted = [...intervals].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const deviations = intervals.map(v => Math.abs(v - median)).sort((a, b) => a - b);
+    const mad = deviations[Math.floor(deviations.length / 2)];
+    const relativeVariation = mad / median;
+
+    if (relativeVariation > 0.20) return null;
+    return {
+      bpm: Math.round(60000 / median),
+      variation: relativeVariation
+    };
+  }
+
+  function calculateBPM(data) {
+    if (data.length < CONFIG.minSamples) return null;
+
+    const times = data.map(item => item.time);
+    const duration = times[times.length - 1] - times[0];
+    if (duration < CONFIG.minSignalSeconds * 1000) return null;
+
+    const intervals = [];
+    for (let i = 1; i < times.length; i++) intervals.push(times[i] - times[i - 1]);
+    const sortedIntervals = [...intervals].sort((a, b) => a - b);
+    const medianFrameInterval = sortedIntervals[Math.floor(sortedIntervals.length / 2)];
+    const fps = 1000 / medianFrameInterval;
+
+    if (fps < 10 || intervals.some(v => v > 300)) return null;
+
+    const signal = detrendSignal(data);
+    const positive = evaluatePeakSequence(findPeaks(signal, times, 1), times);
+    const negative = evaluatePeakSequence(findPeaks(signal, times, -1), times);
+    const options = [positive, negative].filter(Boolean);
+    if (!options.length) return null;
+
+    options.sort((a, b) => a.variation - b.variation);
+    const best = options[0];
+    if (best.bpm < CONFIG.minBpm || best.bpm > CONFIG.maxBpm) return null;
+
+    return { bpm: best.bpm, variation: best.variation, fps };
+  }
+
+  function buildDiagnosis(measurement) {
+    const bpm = measurement.bpm;
+    const now = new Date();
+    const nowStr = now.toLocaleString("ja-JP", {
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    const baselineInfo = getPersonalBaseline();
+    baselineBpm = baselineInfo.baseline;
+    const diff = baselineBpm === null ? null : Math.round((bpm - baselineBpm) * 10) / 10;
+    let rank = "WAIT", rankLabel = "基準データを収集中", title = "基準データを収集中";
+    let stars = "—", interpretation, advice;
+
+    if (baselineBpm !== null) {
+      if (diff <= -5) {
+        rank = "S"; rankLabel = "Sランク：普段より低め"; title = "良好な傾向"; stars = "★★★★★";
+      } else if (diff <= -2) {
+        rank = "A"; rankLabel = "Aランク：普段よりやや低め"; title = "良好な傾向"; stars = "★★★★☆";
+      } else if (diff < 2) {
+        rank = "B"; rankLabel = "Bランク：普段と同程度"; title = "普段どおりの傾向"; stars = "★★★☆☆";
+      } else {
+        rank = "C"; rankLabel = "Cランク：普段より高め"; title = "少し振り返ってみましょう"; stars = "★★☆☆☆";
+      }
+      const diffText = diff > 0 ? `+${diff}` : (diff === 0 ? "±0" : String(diff));
+      interpretation = `今日の心拍数は${bpm} BPM、直近7日間の平均は${baselineBpm.toFixed(1)} BPMで、差は${diffText} BPMです。このランクは個人の記録と比較した参考目安で、睡眠の深さや睡眠の質を測定・診断するものではありません。`;
+      advice = rank === "C"
+        ? "心拍数が普段より高めでした。測定条件をそろえて再確認し、体調やストレス、生活リズムも振り返ってみましょう。数値だけで睡眠の良し悪しを決めないでください。"
+        : "毎日なるべく同じ時間・同じ姿勢・落ち着いた状態で測定し、長期的な変化を振り返りましょう。心拍数以外に、睡眠時間や起床時の感覚も参考にしてください。";
+    } else {
+      const remaining = Math.max(0, 7 - baselineInfo.count);
+      interpretation = `今日の心拍数は${bpm} BPMです。個人の基準を作るため、まずは異なる7日間の記録が必要です。現在は${baselineInfo.count}/7日分の記録があります。`;
+      advice = `あと${remaining}日分の記録を保存すると、直近7日間の平均と比較できるようになります。最初の7日間はランクを表示しません。`;
+    }
+
+    const diffStr = diff === null ? "—" : (diff === 0 ? "±0" : (diff > 0 ? `+${diff}` : String(diff)));
+    latestResult = {
+      date: nowStr, timestamp: now.toISOString(), bpm,
+      baseline: baselineBpm, diff, diffStr, rank, rankLabel, title,
+      variation: Number((measurement.variation * 100).toFixed(1)),
+      fps: Number(measurement.fps.toFixed(1))
+    };
+
+    document.getElementById("resultTitle").textContent = title;
+    document.getElementById("resultDate").textContent = `計測日時: ${nowStr}`;
+    document.getElementById("resultStars").textContent = stars;
+    const badge = document.getElementById("resultRankBadge");
+    badge.textContent = rankLabel;
+    badge.className = `rank-badge rank-${rank.toLowerCase()}`;
+    document.getElementById("resBpm").textContent = bpm;
+    document.getElementById("resBase").textContent = baselineBpm === null ? "—" : baselineBpm.toFixed(1);
+    document.getElementById("resAutonomic").textContent = rank === "WAIT" ? "基準データを収集中" : `${rank}ランク（参考目安）`;
+    document.getElementById("resInterpretation").textContent = interpretation;
+    document.getElementById("resAdvice").textContent = `${advice} 信号のばらつき指標: ${latestResult.variation}% / 取得レート: ${latestResult.fps} fps（測定信号の品質確認用）`;
+
+    const saveBtn = document.getElementById("saveRecordBtn");
+    saveBtn.textContent = "今朝の記録を保存する";
+    saveBtn.disabled = false;
+    showView("result");
+  }
+
+  async function startMeasurement() {
+    stopCamera();
+    showView("measure");
+    document.getElementById("cameraStatusText").textContent = "カメラを起動中...";
+    document.getElementById("countdownNum").textContent = String(CONFIG.durationSeconds);
+    document.getElementById("progressFill").style.width = "0%";
+    samples = [];
+    waveBuffer = [];
+    fingerFrames = 0;
+    totalFrames = 0;
+    latestResult = null;
+
+    try {
+      currentStream = await initCamera();
+      document.getElementById("cameraStatusText").textContent = "脈拍信号を取得中";
+      isMeasuring = true;
+      processFrame();
+
+      const startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        const remaining = Math.max(0, Math.ceil(CONFIG.durationSeconds - elapsed));
+        const progress = Math.min(100, (elapsed / CONFIG.durationSeconds) * 100);
+        document.getElementById("countdownNum").textContent = remaining;
+        document.getElementById("progressFill").style.width = `${progress}%`;
+
+        if (elapsed >= CONFIG.durationSeconds) {
+          stopCamera();
+          const coverage = totalFrames ? fingerFrames / totalFrames : 0;
+          if (coverage < CONFIG.minFingerCoverage) {
+            showMeasurementError("指先をカメラに安定して当てられませんでした。レンズ全体を覆い、動かさずに再測定してください。");
+            return;
+          }
+
+          const measurement = calculateBPM(samples);
+          if (!measurement) {
+            showMeasurementError("安定した脈拍信号を検出できませんでした。指を強く押し付けず、端末を固定して再測定してください。");
+            return;
+          }
+          buildDiagnosis(measurement);
+        }
+      }, 100);
+    } catch (error) {
+      console.error(error);
+      stopCamera();
+      showMeasurementError("カメラを起動できませんでした。カメラの使用を許可し、HTTPS環境で開いてください。");
+    }
+  }
+
+  document.getElementById("startMeasureBtn").addEventListener("click", startMeasurement);
+  document.getElementById("retryBtn").addEventListener("click", startMeasurement);
+  document.getElementById("cancelMeasureBtn").addEventListener("click", () => {
+    stopCamera();
+    showView("home");
+  });
+
+  document.getElementById("saveRecordBtn").addEventListener("click", () => {
+    if (!latestResult) return;
+    const logs = JSON.parse(localStorage.getItem("mp_logs") || "[]");
+    logs.unshift(latestResult);
+    localStorage.setItem("mp_logs", JSON.stringify(logs));
+    const button = document.getElementById("saveRecordBtn");
+    button.textContent = "✓ 保存しました";
+    button.disabled = true;
+  });
+
+  document.getElementById("openHistoryBtn").addEventListener("click", () => {
+    renderHistory();
+    showView("history");
+  });
+  document.getElementById("backHomeBtn").addEventListener("click", () => { updateBaselineDisplay(); showView("home"); });
+
+  document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+    if (confirm("保存された測定履歴をすべて削除しますか？")) {
+      localStorage.removeItem("mp_logs");
+      renderHistory();
+    }
+  });
+
+  function renderHistory() {
+    const listEl = document.getElementById("historyList");
+    const logs = JSON.parse(localStorage.getItem("mp_logs") || "[]");
+    if (!logs.length) {
+      listEl.innerHTML = '<p style="text-align:center;color:var(--text-muted);font-size:13px;padding:20px;">まだ保存された記録はありません。</p>';
+      return;
+    }
+    listEl.innerHTML = logs.map(item => `
+      <div class="history-item">
+        <div>
+          <div class="history-date">${item.date || ""}</div>
+          <div class="history-title">${item.rankLabel || item.title || "心拍数の記録"}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">平常比 ${item.diffStr || "—"} BPM (基準 ${item.baseline ?? "収集中"})</div>
+        </div>
+        <div class="history-bpm">${item.bpm} <small style="font-size:11px;">BPM</small></div>
+      </div>`).join("");
+  }
+
+  // 以前の10秒測定で保存した履歴を、誤解を招く睡眠ランクとして表示しない。
+  renderHistory();
+})();
+</script>
+
+
+
+</body>
+</html>
